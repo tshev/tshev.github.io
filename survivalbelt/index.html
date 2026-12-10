@@ -1,0 +1,417 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no" />
+    <meta name="description" content="SurvivalBelt: program your robot, race through the factory." />
+    <title>SurvivalBelt</title>
+    <!-- The page of the browser build: `trunk` puts the game in here (see scripts/build-web.sh). -->
+    
+<script type="module">
+import init, * as bindings from './survivalbelt-91026e6eb617e7ae.js';
+
+const wasm = await init({ module_or_path: './survivalbelt-972745b95dee384e_bg.wasm' });
+
+
+window.wasmBindings = bindings;
+
+
+dispatchEvent(new CustomEvent("TrunkApplicationStarted", {detail: {wasm}}));
+
+</script>
+    <style>
+      html,
+      body {
+        margin: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        /* The colour of the game's background, so that nothing flashes while it loads. */
+        background: #111317;
+      }
+      /* The website's head menu (site/index.html has the original), over the game when
+         the page comes from a game server: see the script below. */
+      #bar {
+        position: absolute;
+        inset: 0 0 auto 0;
+        height: 48px;
+        display: flex;
+        align-items: center;
+        gap: 20px;
+        padding: 0 20px;
+        /* Over the game, which comes after it in the page: the menu of the downloads
+           hangs out of the bar, and must be seen and clicked there. (So nothing of the
+           bar is cut off at its edge; what is too wide for a narrow page, the page cuts.) */
+        z-index: 10;
+        white-space: nowrap;
+        border-bottom: 1px solid #3c424e;
+        font: 600 15px/1 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+        color: #e4e7ec;
+      }
+      #bar[hidden] {
+        display: none;
+      }
+      #bar a {
+        color: #8e96a4;
+        text-decoration: none;
+        padding: 8px 10px;
+        border-radius: 6px;
+      }
+      #bar a:hover {
+        color: #e4e7ec;
+        background: #22262e;
+      }
+      #bar a.brand {
+        color: #f6c432;
+        font-size: 19px;
+        font-weight: 800;
+        letter-spacing: 1.5px;
+        padding: 0;
+        background: none;
+      }
+      #bar nav {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        flex: 1;
+      }
+      /* Playing in the browser: this page. */
+      #bar a.here {
+        padding: 6px 12px;
+        border: 1px solid #f6c432;
+        border-radius: 8px;
+        background: #f6c432;
+        color: #121418;
+        font-size: 14px;
+        font-weight: 700;
+      }
+      #bar a.here::before {
+        content: "";
+        display: inline-block;
+        width: 0.85em;
+        height: 0.85em;
+        background: currentColor;
+        -webkit-mask: var(--icon) center / contain no-repeat;
+        mask: var(--icon) center / contain no-repeat;
+      }
+      #bar a.here::before {
+        margin-right: 0.45em;
+        vertical-align: -0.06em;
+        --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 2v12l10-6z'/%3E%3C/svg%3E");
+      }
+      /* The downloads: a button for this computer's build, and beside it the menu of
+         them all, with the way to the page of versions. */
+      #bar .ways {
+        position: relative;
+        display: flex;
+        align-items: stretch;
+        font-size: 14px;
+        font-weight: 700;
+      }
+      #bar .ways > .get,
+      #bar .ways > .more {
+        display: flex;
+        align-items: center;
+        padding: 5px 12px;
+        border: 1px solid #3c424e;
+        border-radius: 8px 0 0 8px;
+        background: #2a2e37;
+        color: #e4e7ec;
+        font: inherit;
+        letter-spacing: 0;
+        text-decoration: none;
+        cursor: pointer;
+      }
+      #bar .ways > .more {
+        padding: 5px 9px;
+        border-left: none;
+        border-radius: 0 8px 8px 0;
+      }
+      #bar .ways > .get:hover,
+      #bar .ways > .more:hover,
+      #bar .ways > .more[aria-expanded="true"] {
+        background: #353a45;
+      }
+      #bar .ways > .get.off,
+      #bar .ways > .get.off:hover {
+        color: #5d6573;
+        background: #1a1c21;
+        cursor: not-allowed;
+      }
+      #bar .ways > .get::before,
+      #bar .ways > .more::before {
+        content: "";
+        width: 13px;
+        height: 13px;
+        background: currentColor;
+        -webkit-mask: var(--icon) center / contain no-repeat;
+        mask: var(--icon) center / contain no-repeat;
+      }
+      #bar .ways > .get::before {
+        margin-right: 8px;
+        --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 1.5v8.5M4 6.5l4 4 4-4M2.5 14h11'/%3E%3C/svg%3E");
+      }
+      #bar .ways > .more::before {
+        width: 11px;
+        --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 6l4.5 4.5L12.500 6'/%3E%3C/svg%3E");
+      }
+      #bar .ways .menu {
+        position: absolute;
+        top: calc(100% + 6px);
+        left: 0;
+        z-index: 20;
+        min-width: 250px;
+        padding: 6px;
+        border: 1px solid #3c424e;
+        border-radius: 10px;
+        background: #1d2026;
+        box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6);
+      }
+      #bar .ways .menu[hidden] {
+        display: none;
+      }
+      #bar .ways .menu .label {
+        display: block;
+        margin: 0;
+        padding: 8px 10px 4px;
+        color: #8e96a4;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 1.2px;
+        text-transform: uppercase;
+      }
+      #bar .ways .menu .label:not(:first-child) {
+        margin-top: 6px;
+        border-top: 1px solid #3c424e;
+        padding-top: 12px;
+      }
+      #bar .ways .menu a {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 18px;
+        padding: 7px 10px;
+        border-radius: 6px;
+        color: #e4e7ec;
+        font-weight: 600;
+        text-decoration: none;
+        white-space: nowrap;
+      }
+      #bar .ways .menu a:hover {
+        background: #2a2e37;
+      }
+      #bar .ways .menu a small {
+        color: #8e96a4;
+        font-size: 12px;
+        font-weight: 500;
+      }
+      #bar .ways .menu a.chosen span {
+        color: #f6c432;
+      }
+      #bar .ways .menu a.off,
+      #bar .ways .menu a.off:hover {
+        color: #5d6573;
+        background: none;
+        cursor: not-allowed;
+      }
+      #bar a.who,
+      #bar a.who:hover {
+        color: #60d282;
+        font-weight: 700;
+      }
+      #bar button {
+        padding: 6px 14px;
+        border-radius: 8px;
+        border: 1px solid #3c424e;
+        background: #2a2e37;
+        color: #e4e7ec;
+        font: inherit;
+        font-size: 14px;
+        cursor: pointer;
+      }
+      #bar a:focus-visible,
+      #bar button:focus-visible {
+        outline: 2px solid #f6c432;
+        outline-offset: 2px;
+      }
+      canvas,
+      #loading {
+        position: absolute;
+        inset: 0;
+      }
+      /* (With the menu: under it.) */
+      .menu canvas,
+      .menu #loading {
+        top: 49px;
+      }
+      canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+        /* The game handles touches itself: the browser should not scroll or zoom it. */
+        touch-action: none;
+      }
+      .menu canvas {
+        height: calc(100% - 49px);
+      }
+      /* A phone held upright (as the game itself tells it: narrow, and clearly higher
+         than wide) has no room to spare: the head menu is left out, and the game, laid
+         out for a phone, has the whole page. */
+      @media (max-width: 699px) and (max-aspect-ratio: 5/6) {
+        #bar {
+          display: none;
+        }
+        .menu canvas,
+        .menu #loading {
+          top: 0;
+        }
+        .menu canvas {
+          height: 100%;
+        }
+      }
+      #loading {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 2em;
+        text-align: center;
+        color: #9aa3b2;
+        font: 600 18px/1.4 system-ui, sans-serif;
+      }
+    </style>
+  <link rel="modulepreload" href="./survivalbelt-91026e6eb617e7ae.js" crossorigin="anonymous" integrity="sha384-TexGhimbKS7POMA+IeKbkWR1exyx3XzEHGF/vQ2v2riMp0Dq6SU94lFth0I/xEqh"><link rel="preload" href="./survivalbelt-972745b95dee384e_bg.wasm" crossorigin="anonymous" integrity="sha384-ltuZCu8D7bF/EZIcrgxUqzchrlC9PtiwpRFcoQmxs8e2v9v9D1NTBSrpvPqgiO61" as="fetch" type="application/wasm"></head>
+  <body>
+    <!-- The head menu of the website, so that the game is a part of the site and not a
+         page away from it. Shown only where there is a site: by the script below. -->
+    <header id="bar" hidden>
+      <a class="brand" href="/">SURVIVALBELT</a>
+      <nav id="bar-nav">
+        <!-- The ways into the game: playing here, and the downloads, one button of three
+             parts. They get their links from the server's list (below); one there is no
+             build for stays as it is here: not to be pressed. -->
+        <a class="here" href="/play/" aria-current="page" data-uk="Грати в браузері">Play in web</a>
+        <span class="ways" id="bar-ways">
+          <a class="get off" id="bar-download" aria-disabled="true">Linux</a>
+          <button type="button" class="more" id="bar-more" aria-haspopup="true" aria-expanded="false" aria-label="All downloads" data-uk-label="Усі завантаження"></button>
+          <span class="menu" id="bar-menu" hidden>
+            <span class="label" data-uk="Завантажити">Download</span>
+            <a class="off" id="bar-linux" aria-disabled="true"><span>Linux</span><small data-uk="ще немає">not yet</small></a>
+            <a class="off" id="bar-macos" aria-disabled="true"><span>macOS</span><small data-uk="ще немає">not yet</small></a>
+            <a class="off" id="bar-windows" aria-disabled="true"><span>Windows</span><small data-uk="ще немає">not yet</small></a>
+            <span class="label" data-uk="Версії">Versions</span>
+            <a href="/releases"><span data-uk="Усі версії">All versions</span><small data-uk="що нового, контрольні суми">release notes, checksums</small></a>
+          </span>
+        </span>
+      </nav>
+      <a class="who" id="bar-who"></a>
+      <button type="button" id="bar-out" data-uk="Вийти">Sign out</button>
+    </header>
+    <!-- The id is the one the game looks for (CANVAS in src/gui/mod.rs). -->
+    <canvas id="survivalbelt"></canvas>
+    <!-- Removed by the game when it has started; a failure to start is told here. -->
+    <div id="loading">
+      Loading SurvivalBelt&hellip;
+      <noscript>&nbsp;The game needs JavaScript and WebAssembly.</noscript>
+    </div>
+    <script>
+      // A game server gives this page to somebody who is signed in, and says who at
+      // /api/me: then the page has the site's menu. Anywhere else (the files on a plain
+      // web server, see scripts/build-web.sh) nothing answers there, and the game has
+      // the whole page as before.
+      (function () {
+        var bar = document.getElementById("bar");
+        fetch("/api/me", { credentials: "same-origin" })
+          .then(function (answer) {
+            return answer.ok ? answer.json() : null;
+          })
+          .then(function (account) {
+            if (!account || typeof account.name !== "string") return;
+            // (The language is the website's: the one chosen there, or the browser's.)
+            var lang = "";
+            try {
+              lang = localStorage.getItem("survivalbelt-site-lang") || "";
+            } catch (e) {}
+            if (/^uk/i.test(lang || navigator.language || "")) {
+              bar.querySelectorAll("[data-uk]").forEach(function (e) {
+                e.textContent = e.getAttribute("data-uk");
+              });
+              document.getElementById("bar-nav").setAttribute("aria-label", "Головне меню");
+              var more = document.getElementById("bar-more");
+              more.setAttribute("aria-label", more.getAttribute("data-uk-label"));
+            } else {
+              document.getElementById("bar-nav").setAttribute("aria-label", "Main menu");
+            }
+            // (The name is the way to the player's public page on the website.)
+            var who = document.getElementById("bar-who");
+            who.textContent = account.name;
+            who.href = "/u/" + encodeURIComponent(account.name);
+            document.getElementById("bar-out").addEventListener("click", function () {
+              var home = function () {
+                location.href = "/";
+              };
+              fetch("/api/logout", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: "{}" }).then(home, home);
+            });
+            bar.hidden = false;
+            document.body.classList.add("menu");
+            // The menu of the downloads: opened by its button, closed by a click elsewhere or Escape.
+            var more = document.getElementById("bar-more");
+            var menu = document.getElementById("bar-menu");
+            var show = function (open) {
+              menu.hidden = !open;
+              more.setAttribute("aria-expanded", open ? "true" : "false");
+            };
+            more.addEventListener("click", function (e) {
+              e.stopPropagation();
+              show(menu.hidden);
+            });
+            document.addEventListener("click", function () {
+              show(false);
+            });
+            document.addEventListener("keydown", function (e) {
+              if (e.key === "Escape") show(false);
+            });
+            // The downloads the server has: a file's name says what it is for (as on the
+            // website). The button is for this computer's, or else the first there is.
+            var kinds = { linux: /linux/, macos: /macos|darwin|osx|\.dmg/, windows: /windows|win64|win32|\.exe|\.msi/ };
+            var names = { linux: "Linux", macos: "macOS", windows: "Windows" };
+            var agent = navigator.userAgent;
+            var here = /Windows/.test(agent) ? "windows" : /Android|iPhone|iPad/.test(agent) ? "" : /Mac/.test(agent) ? "macos" : /Linux|X11/.test(agent) ? "linux" : "";
+            var button = document.getElementById("bar-download");
+            if (here) button.textContent = names[here];
+            return fetch("/api/downloads")
+              .then(function (answer) {
+                return answer.ok ? answer.json() : [];
+              })
+              .then(function (list) {
+                var found = {};
+                Object.keys(kinds).forEach(function (kind) {
+                  var build = list.filter(function (d) {
+                    return /^[A-Za-z0-9_-][A-Za-z0-9._-]*$/.test(d.file) && kinds[kind].test(d.file.toLowerCase());
+                  })[0];
+                  if (!build) return;
+                  found[kind] = build;
+                  var way = document.getElementById("bar-" + kind);
+                  way.href = "/download/" + build.file;
+                  way.setAttribute("download", "");
+                  way.title = build.file;
+                  way.removeAttribute("aria-disabled");
+                  way.classList.remove("off");
+                  var mb = build.size / 1e6;
+                  way.querySelector("small").textContent = (mb < 10 ? mb.toFixed(1) : mb.toFixed(0)) + " MB";
+                });
+                var first = found[here] ? here : Object.keys(found)[0];
+                if (!first) return;
+                document.getElementById("bar-" + first).classList.add("chosen");
+                button.textContent = names[first];
+                button.href = "/download/" + found[first].file;
+                button.setAttribute("download", "");
+                button.title = found[first].file;
+                button.removeAttribute("aria-disabled");
+                button.classList.remove("off");
+              });
+          })
+          .catch(function () {});
+      })();
+    </script>
+  </body>
+</html>
